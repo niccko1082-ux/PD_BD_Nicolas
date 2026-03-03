@@ -1,0 +1,151 @@
+CREATE TABLE nicolas.base_table(
+    transaction_id text,
+    date timestamp,
+    customer_name text,
+    customer_email text,      
+    customer_address text,    
+    customer_phone bigint,    
+    product_category text,
+    product_sku text,
+    product_name text,
+    unit_price decimal(15, 2),
+    quantity int,
+    total_line_value decimal(15, 2),
+    supplier_name text,
+    supplier_email text
+);
+
+
+-- Create table customers and fill in fields
+create table nicolas.customers (
+	id serial primary key,
+	name varchar(50) not null,
+	email varchar(100) unique not null,
+	addres varchar(100) unique not null,
+	phone bigint unique
+);
+
+
+insert into nicolas.customers (name, email, addres, phone )
+select distinct 
+	b.customer_name,
+	b.customer_email,
+	b.customer_address,
+	b.customer_phone
+from nicolas.base_table b
+on conflict (email) do nothing;
+
+-- Create table supplier and fill in fields.
+create table nicolas.supplier (
+	id serial primary key,
+	name varchar(60) not null,
+	email varchar(100) unique not null
+);
+
+insert into nicolas.supplier (name, email)
+select distinct
+	b.supplier_name,
+	b.supplier_email
+from nicolas.base_table b
+on conflict (email) do nothing;
+
+
+-- Create table categories and fill in fields
+create table nicolas.categories (
+	id serial primary key,
+	name varchar(30) unique not null
+);
+
+insert into nicolas.categories (name)
+select distinct
+	b.product_category
+from nicolas.base_table b
+on conflict (name) do nothing;
+
+-- Create table transactions and fill in fields
+create table nicolas.transactions (
+	id text primary key,
+	customer_id int not null,
+	created_at timestamp, 
+	
+	constraint fk_customer_id
+	foreign key (customer_id)
+	references nicolas.customers(id)
+);
+
+insert into nicolas.transactions (id, customer_id, created_at)
+select distinct 
+	b.transaction_id,
+	c.id,
+	b.date
+from nicolas.base_table b
+join nicolas.customers c
+	on c.name = b.customer_name
+on conflict (id) do nothing;
+-- Create table products and fill in field
+create table nicolas.products (
+    sku text primary key,
+    name varchar(60) not null,
+    category_id int not null,
+    unit_price decimal(15, 2) not null,
+    supplier_id int not null,
+    
+    constraint fk_category_id
+    foreign key (category_id) 
+    references nicolas.categories(id),
+    
+    constraint fk_supplier_id
+    foreign key (supplier_id) 
+    references nicolas.supplier(id)
+);
+
+insert into nicolas.products (sku, name, category_id, unit_price, supplier_id)
+select distinct 
+	b.product_sku,
+	b.product_name,
+	c.id,
+	b.unit_price,
+	s.id
+from nicolas.base_table b
+join nicolas.categories c 
+	on c.name = b.product_category
+join nicolas.supplier s 
+	on s.name = b.supplier_name 
+on conflict (sku) do nothing;
+
+-- Create table transaction_detail and fill in field
+create table nicolas.trasaction_detail (
+	id serial primary key,
+	transaction_id text not null,
+	product_sku text not null, 
+	
+	constraint fk_transaction_id
+	foreign key (transaction_id)
+	references nicolas.transactions(id),
+	
+	constraint fk_product_sku
+	foreign key (product_sku)
+	references nicolas.products(sku)
+);
+
+insert into nicolas.trasaction_detail(transaction_id, product_sku)
+select 
+    t.id,
+    p.sku
+from nicolas.base_table b
+join nicolas.transactions t 
+    on t.id = b.transaction_id
+join nicolas.products p
+    on p.sku = b.product_sku;
+
+
+
+
+
+
+
+
+
+
+
+
