@@ -1,2 +1,5 @@
 
 /node.modules
+
+# Variables de entorno locales (usar .env.example como plantilla)
+.env
